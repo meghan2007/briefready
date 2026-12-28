@@ -5,6 +5,7 @@ import {
   Check,
   CheckCircle2,
   ClipboardCopy,
+  FileSearch,
   FileText,
   HelpCircle,
   ListChecks,
@@ -13,7 +14,6 @@ import {
   RotateCcw,
   ShieldAlert,
   ShieldCheck,
-  Sparkles,
   Trash2,
 } from "lucide-react";
 import {
@@ -645,7 +645,7 @@ export default function App() {
                   disabled={loading || inputText.trim().length < 3}
                   onClick={() => runAnalysis(inputText)}
                 >
-                  <Sparkles size={16} />
+                  <FileSearch size={16} />
                   {loading ? "Analyzing request..." : "Analyse request"}
                 </button>
               </>
@@ -726,33 +726,33 @@ export default function App() {
           <section className="panel">
             {!analysis ? (
               <div className="hero-empty fade-in">
-                <div className="panel-eyebrow">What You Get in One Click</div>
-                <h2>Turn ambiguous client chats into an editable, quote-ready brief</h2>
+                <div className="panel-eyebrow">How BriefReady Works</div>
+                <h2>Clients talk in chat. Developers need clear details to build.</h2>
                 <p style={{ margin: "0 0 0.75rem", color: "var(--text-secondary)", fontSize: "0.93rem" }}>
-                  Select a sample request on the left or paste any message from WhatsApp, Slack, or email and click{" "}
-                  <strong>Analyse request</strong>. BriefReady keeps every confirmed point tied to the client’s exact words.
+                  Pick a sample on the left or paste a real client message and click{" "}
+                  <strong>Analyse request</strong>. Every confirmed point stays tied to the client’s own words; everything else stays open.
                 </p>
 
                 <div className="feature-trio">
                   <div className="feature-tile">
                     <span className="status-pill status-confirmed">Confirmed</span>
-                    <h3>Source-Backed Facts</h3>
-                    <p>Every confirmed requirement quotes the exact phrase found in the client’s request.</p>
+                    <h3>Backed by exact words</h3>
+                    <p>Every confirmed point quotes the exact phrase from the message. If it isn’t there, we don’t add it.</p>
                   </div>
                   <div className="feature-tile">
                     <span className="status-pill status-unclear">Unclear</span>
-                    <h3>Ambiguity Caught Early</h3>
-                    <p>Subjective words like <em>modern</em>, <em>simple</em>, or <em>quickly</em> are flagged before quoting.</p>
+                    <h3>Vague words flagged</h3>
+                    <p>Words like <em>modern</em>, <em>simple</em>, or <em>quickly</em> get caught before two people picture different things.</p>
                   </div>
                   <div className="feature-tile">
                     <span className="status-pill status-missing">Missing</span>
-                    <h3>Open Decisions Marked</h3>
-                    <p>Missing pages, payment methods, deadline, and budget stay “To be confirmed” with questions ready to send.</p>
+                    <h3>Open gaps listed</h3>
+                    <p>Missing pages, payment methods, deadline, and budget stay “To be confirmed” with questions you can copy and send.</p>
                   </div>
                 </div>
 
                 <div className="preview-strip">
-                  <strong>Built-in deliverables:</strong> Editable 9-Section Brief • Interactive Deliverables Checklist • Prioritised Client Questions (High / Medium / Low) • One-Click Copy
+                  <strong>Output includes:</strong> Editable 9-part brief • Deliverables checklist • Prioritised client questions (High / Medium / Low) • One-click copy
                 </div>
               </div>
             ) : (
@@ -1303,9 +1303,8 @@ export default function App() {
       </main>
 
       <footer className="footer">
-        <strong>BriefReady</strong> by Team ByteForge (HackTheFuture Hackathon) — BriefReady helps
-        you ask better questions. It does not write contracts, give legal advice, set prices or
-        promise timelines.
+        <strong>BriefReady</strong> — Built by Velaga Venkata Meghan &amp; Kurapati Sonika (Team ByteForge, SRM IST).
+        BriefReady helps you ask better questions; it does not write contracts, give legal advice, set prices, or promise timelines.
       </footer>
     </div>
   );

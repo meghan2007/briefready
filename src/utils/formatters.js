@@ -22,7 +22,7 @@ export function detectSensitivePatterns(text) {
 }
 
 export function formatBriefText(briefSections, originalText) {
-  const lines = ["PROJECT BRIEF (Draft — Prepared with BriefReady)", ""];
+  const lines = ["PROJECT BRIEF (Draft)", ""];
   for (const sec of briefSections) {
     lines.push(`${sec.label}:`);
     lines.push(sec.content);
