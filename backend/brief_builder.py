@@ -34,7 +34,16 @@ def _format_unclear_note(unclear_items: List[RequirementItem]) -> str:
 
 
 def _join_titles(items: List[RequirementItem]) -> str:
-    return "; ".join(item.title.strip().rstrip(".") for item in items if item.title.strip())
+    parts: List[str] = []
+    for item in items:
+        title = item.title.strip().rstrip(".")
+        if not title:
+            continue
+        if item.source_phrase and item.source_phrase.lower() not in title.lower() and len(item.source_phrase) <= 45:
+            parts.append(f'{title} ("{item.source_phrase}")')
+        else:
+            parts.append(title)
+    return "; ".join(parts)
 
 
 def build_brief_and_checklist(

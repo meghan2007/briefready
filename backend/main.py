@@ -75,7 +75,7 @@ def _enforce_rate_limit(request: Request) -> None:
 def health_check() -> dict:
     """Return service status without leaking secrets or user data."""
     has_key = bool(os.getenv("GEMINI_API_KEY", "").strip())
-    model_name = os.getenv("GEMINI_MODEL", "gemini-flash-latest").strip() or "gemini-flash-latest"
+    model_name = os.getenv("GEMINI_MODEL", "gemini-3.5-flash").strip() or "gemini-3.5-flash"
     return {
         "status": "ok",
         "gemini_configured": has_key,
