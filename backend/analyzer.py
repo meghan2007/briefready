@@ -70,7 +70,7 @@ def _call_gemini(request_text: str, api_key: str, model_name: str) -> _LLMAnalys
     from google import genai
     from google.genai import types
 
-    client = genai.Client(api_key=api_key, http_options={"timeout": 15000})
+    client = genai.Client(api_key=api_key, http_options={"timeout": 25000, "retry_options": {"attempts": 1}})
     response = client.models.generate_content(
         model=model_name,
         contents=_build_user_prompt(request_text),
@@ -116,9 +116,9 @@ def analyze_request(
     # Prefer fast active Flash models first; if an old env var (e.g. gemini-2.5-flash) 404s, fall through immediately
     candidate_models: List[str] = []
     ordered = (
-        ("gemini-3.5-flash", "gemini-flash-latest")
-        if configured_model == "gemini-2.5-flash"
-        else (configured_model, "gemini-3.5-flash", "gemini-flash-latest")
+        ("gemini-3.5-flash", "gemini-3.8-flash")
+        if configured_model in ("gemini-2.5-flash", "gemini-flash-latest")
+        else (configured_model, "gemini-3.5-flash", "gemini-3.8-flash")
     )
     for m in ordered:
         if m and m not in candidate_models:
