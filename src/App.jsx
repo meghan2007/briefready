@@ -1,19 +1,25 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
+  ArrowRight,
+  BarChart3,
   Bookmark,
   Check,
   CheckCircle2,
   ClipboardCopy,
+  Download,
   FileSearch,
   FileText,
   HelpCircle,
   ListChecks,
+  MessageSquare,
   Plus,
   RefreshCw,
   RotateCcw,
   ShieldAlert,
   ShieldCheck,
+  ShoppingBag,
+  Stethoscope,
   Trash2,
 } from "lucide-react";
 import {
@@ -47,6 +53,12 @@ const FALLBACK_SAMPLES = [
   },
 ];
 
+function sampleIcon(id) {
+  if (id === "clothing-site") return <ShoppingBag size={15} />;
+  if (id === "clinic-booking") return <Stethoscope size={15} />;
+  return <BarChart3 size={15} />;
+}
+
 function renderHighlightedText(text, highlights) {
   if (!text) return null;
   if (!highlights || highlights.length === 0) return text;
@@ -75,6 +87,73 @@ function renderHighlightedText(text, highlights) {
     nodes.push(text.slice(cursor));
   }
   return nodes;
+}
+
+function ClarityRing({ confirmedPct, unclearPct, clarityPct }) {
+  const radius = 26;
+  const circumference = 2 * Math.PI * radius;
+  const confLen = (confirmedPct / 100) * circumference;
+  const uncLen = (unclearPct / 100) * circumference;
+  const missLen = Math.max(circumference - confLen - uncLen, 0);
+
+  return (
+    <div className="donut-wrap" aria-label={`${clarityPct}% confirmed scope`}>
+      <svg width="68" height="68" viewBox="0 0 68 68">
+        <circle
+          cx="34"
+          cy="34"
+          r={radius}
+          fill="none"
+          stroke="rgba(255,255,255,0.14)"
+          strokeWidth="7"
+        />
+        {missLen > 0 && (
+          <circle
+            cx="34"
+            cy="34"
+            r={radius}
+            fill="none"
+            stroke="#f87171"
+            strokeWidth="7"
+            strokeDasharray={`${missLen} ${circumference}`}
+            strokeDashoffset={-(confLen + uncLen)}
+            transform="rotate(-90 34 34)"
+          />
+        )}
+        {uncLen > 0 && (
+          <circle
+            cx="34"
+            cy="34"
+            r={radius}
+            fill="none"
+            stroke="#fbbf24"
+            strokeWidth="7"
+            strokeDasharray={`${uncLen} ${circumference}`}
+            strokeDashoffset={-confLen}
+            transform="rotate(-90 34 34)"
+          />
+        )}
+        {confLen > 0 && (
+          <circle
+            cx="34"
+            cy="34"
+            r={radius}
+            fill="none"
+            stroke="#34d399"
+            strokeWidth="7"
+            strokeDasharray={`${confLen} ${circumference}`}
+            strokeDashoffset="0"
+            transform="rotate(-90 34 34)"
+            strokeLinecap="round"
+          />
+        )}
+      </svg>
+      <div className="donut-center">
+        <div className="donut-pct">{clarityPct}%</div>
+        <div className="donut-sub">Clear</div>
+      </div>
+    </div>
+  );
 }
 
 export default function App() {
@@ -147,7 +226,6 @@ export default function App() {
       clarityPct: Math.round((confirmed / total) * 100),
       confirmedPct: (confirmed / total) * 100,
       unclearPct: (unclear / total) * 100,
-      missingPct: (missing / total) * 100,
     };
   }, [items]);
 
@@ -160,6 +238,8 @@ export default function App() {
     () => questions.filter((q) => q.selected).length,
     [questions]
   );
+
+  const messagePreview = useMemo(() => formatQuestionsText(questions), [questions]);
 
   async function runAnalysis(textToAnalyze = inputText) {
     const trimmed = textToAnalyze.trim();
@@ -378,6 +458,18 @@ export default function App() {
     }
   }
 
+  function downloadBriefTxt() {
+    if (!analysis) return;
+    const text = formatFullPackage(analysis.original_text, briefSections, checklist, questions);
+    const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "project-brief-draft.txt";
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   function handleSaveDraftLocally() {
     if (!analysis) return;
     const projectSec = briefSections.find((s) => s.key === "project");
@@ -455,7 +547,13 @@ export default function App() {
       <header className="topbar">
         <div className="topbar-inner">
           <div className="brand">
-            <div className="brand-mark">B</div>
+            <div className="brand-mark" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                <rect x="4" y="3" width="16" height="18" rx="3" stroke="white" strokeWidth="2.2" />
+                <path d="M8 8h8M8 12h6M8 16h4" stroke="white" strokeWidth="2.2" strokeLinecap="round" />
+                <circle cx="16.5" cy="16.5" r="2.2" fill="#6ee7b7" />
+              </svg>
+            </div>
             <div>
               <div className="brand-title-row">
                 <span className="brand-title">BriefReady</span>
@@ -501,6 +599,19 @@ export default function App() {
             )}
           </div>
         </div>
+
+        {!analysis && (
+          <div className="hero-strip">
+            <div className="hero-strip-text">
+              <strong>No guessing before quoting.</strong> Separate verified client facts from vague wording and missing decisions.
+            </div>
+            <div className="hero-pills">
+              <span className="hero-chip"><ShieldCheck size={13} /> Quoted Evidence</span>
+              <span className="hero-chip"><AlertTriangle size={13} /> Vague Word Flags</span>
+              <span className="hero-chip"><ListChecks size={13} /> Editable Brief &amp; Questions</span>
+            </div>
+          </div>
+        )}
       </header>
 
       <div className="workflow-ribbon">
@@ -523,7 +634,7 @@ export default function App() {
             </span>
           </div>
           <span className="guard-badge-inline">
-            <ShieldCheck size={13} />
+            <ShieldCheck size={14} />
             No-Invention Rule: Only quoted phrases become Confirmed
           </span>
         </div>
@@ -591,7 +702,7 @@ export default function App() {
         )}
 
         <div className="workspace-grid">
-          {/* LEFT PANEL: Original Request Input / Preserved View */}
+          {/* LEFT PANEL */}
           <section className="panel panel-sticky">
             <div className="panel-header">
               <span className="panel-eyebrow">
@@ -610,8 +721,8 @@ export default function App() {
 
             {(!analysis || isEditingInput) && (
               <>
-                <div style={{ fontSize: "0.78rem", color: "var(--text-muted)", marginBottom: "0.45rem" }}>
-                  Try a realistic sample request:
+                <div style={{ fontSize: "0.79rem", color: "var(--text-muted)", marginBottom: "0.48rem" }}>
+                  Try a sample client message:
                 </div>
                 <div className="sample-grid">
                   {samples.map((s) => (
@@ -624,7 +735,10 @@ export default function App() {
                         setErrorMsg("");
                       }}
                     >
-                      <span className="sample-card-title">{s.label}</span>
+                      <span className="sample-card-left">
+                        <span className="sample-icon-box">{sampleIcon(s.id)}</span>
+                        <span className="sample-card-title">{s.label}</span>
+                      </span>
                       <span className="sample-card-tag">{s.tag}</span>
                     </button>
                   ))}
@@ -641,11 +755,11 @@ export default function App() {
                 <button
                   type="button"
                   className="btn btn-primary btn-full"
-                  style={{ marginTop: "0.75rem" }}
+                  style={{ marginTop: "0.8rem" }}
                   disabled={loading || inputText.trim().length < 3}
                   onClick={() => runAnalysis(inputText)}
                 >
-                  <FileSearch size={16} />
+                  <FileSearch size={17} />
                   {loading ? "Analyzing request..." : "Analyse request"}
                 </button>
               </>
@@ -653,12 +767,23 @@ export default function App() {
 
             {analysis && !isEditingInput && (
               <div className="fade-in">
-                <div className="preserved-box" aria-label="Preserved original client request">
-                  {renderHighlightedText(analysis.original_text, highlights)}
+                <div className="source-window">
+                  <div className="source-window-bar">
+                    <div className="source-dots" aria-hidden="true">
+                      <span />
+                      <span />
+                      <span />
+                    </div>
+                    <span>VERBATIM SOURCE • READ-ONLY</span>
+                  </div>
+                  <div className="preserved-box" aria-label="Preserved original client request">
+                    {renderHighlightedText(analysis.original_text, highlights)}
+                  </div>
                 </div>
+
                 <div className="legend-row">
                   <span>
-                    <span className="legend-dot" style={{ background: "#86efac" }} />
+                    <span className="legend-dot" style={{ background: "#6ee7b7" }} />
                     Explicitly stated (Confirmed)
                   </span>
                   <span>
@@ -670,7 +795,7 @@ export default function App() {
                 {analysis.vague_terms_found && analysis.vague_terms_found.length > 0 && (
                   <div className="vague-chip-row">
                     <span style={{ fontSize: "0.74rem", fontWeight: 600, color: "var(--text-muted)" }}>
-                      Vague terms flagged:
+                      Vague words flagged:
                     </span>
                     {analysis.vague_terms_found.map((term) => (
                       <span key={term} className="vague-chip">
@@ -722,15 +847,16 @@ export default function App() {
             )}
           </section>
 
-          {/* RIGHT PANEL: Analysis, Editable Brief, Deliverables Checklist, Questions */}
+          {/* RIGHT PANEL */}
           <section className="panel">
             {!analysis ? (
               <div className="hero-empty fade-in">
                 <div className="panel-eyebrow">How BriefReady Works</div>
                 <h2>Clients talk in chat. Developers need clear details to build.</h2>
-                <p style={{ margin: "0 0 0.75rem", color: "var(--text-secondary)", fontSize: "0.93rem" }}>
+                <p style={{ margin: "0 0 0.75rem", color: "var(--text-secondary)", fontSize: "0.94rem" }}>
                   Pick a sample on the left or paste a real client message and click{" "}
-                  <strong>Analyse request</strong>. Every confirmed point stays tied to the client’s own words; everything else stays open.
+                  <strong>Analyse request</strong>. Every confirmed point stays tied to the client’s
+                  own words; everything else stays open.
                 </p>
 
                 <div className="feature-trio">
@@ -751,82 +877,87 @@ export default function App() {
                   </div>
                 </div>
 
-                <div className="preview-strip">
-                  <strong>Output includes:</strong> Editable 9-part brief • Deliverables checklist • Prioritised client questions (High / Medium / Low) • One-click copy
+                <div className="demo-preview-box">
+                  <div className="demo-preview-head">
+                    <span>Example transformation</span>
+                    <span style={{ color: "var(--indigo-600)" }}>9-stage verification pipeline</span>
+                  </div>
+                  <div className="demo-preview-grid">
+                    <div style={{ fontSize: "0.85rem", color: "var(--text-primary)", background: "#f8fafc", padding: "0.75rem", borderRadius: "9px", border: "1px solid var(--border-subtle)" }}>
+                      “Build a <mark className="hl-unclear">modern</mark> <mark className="hl-unclear">website</mark> <mark className="hl-unclear">quickly</mark>{" "}
+                      <mark className="hl-confirmed">for my clothing business</mark>…”
+                    </div>
+                    <ArrowRight size={18} style={{ color: "var(--indigo-600)", justifySelf: "center" }} />
+                    <div style={{ display: "flex", flexDirection: "column", gap: "0.35rem", fontSize: "0.8rem" }}>
+                      <div><span className="status-pill status-confirmed">Confirmed</span> Website for clothing business</div>
+                      <div><span className="status-pill status-unclear">Unclear</span> Meaning of “modern” &amp; “quickly”</div>
+                      <div><span className="status-pill status-missing">Missing</span> Pages, payment methods, budget, deadline</div>
+                    </div>
+                  </div>
                 </div>
               </div>
             ) : (
               <div className="fade-in">
-                <div className="clarity-card">
-                  <div className="clarity-top">
-                    <div className="counter-group">
-                      <span className="status-pill status-confirmed">
-                        Confirmed {counts.confirmed}
-                      </span>
-                      <span className="status-pill status-unclear">
-                        Unclear {counts.unclear}
-                      </span>
-                      <span className="status-pill status-missing">
-                        Missing {counts.missing}
-                      </span>
-                      <span
-                        style={{
-                          fontFamily: "'JetBrains Mono', monospace",
-                          fontSize: "0.75rem",
-                          color: "var(--text-secondary)",
-                          paddingLeft: "0.25rem",
-                          alignSelf: "center",
-                        }}
-                      >
-                        {counts.clarityPct}% confirmed scope
-                      </span>
-                    </div>
+                <div className="dashboard-banner">
+                  <ClarityRing
+                    confirmedPct={counts.confirmedPct}
+                    unclearPct={counts.unclearPct}
+                    clarityPct={counts.clarityPct}
+                  />
 
-                    <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
-                      {needsBriefSync && (
-                        <button
-                          type="button"
-                          className="btn btn-primary"
-                          disabled={syncingBrief}
-                          onClick={() => syncBriefFromItems(items)}
-                        >
-                          <RefreshCw size={14} />
-                          {syncingBrief ? "Syncing..." : "Sync Brief & Checklist"}
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        className={`btn btn-secondary ${copiedKey === "full" ? "btn-copied" : ""}`}
-                        onClick={() =>
-                          copyToClipboard(
-                            "full",
-                            formatFullPackage(
-                              analysis.original_text,
-                              briefSections,
-                              checklist,
-                              questions
-                            )
-                          )
-                        }
-                      >
-                        {copiedKey === "full" ? <Check size={15} /> : <ClipboardCopy size={15} />}
-                        {copiedKey === "full" ? "Copied Full Package!" : "Copy Full Package"}
-                      </button>
+                  <div className="kpi-row">
+                    <div className="kpi-box kpi-confirmed">
+                      <div className="kpi-val">{counts.confirmed}</div>
+                      <div className="kpi-label">Confirmed</div>
+                    </div>
+                    <div className="kpi-box kpi-unclear">
+                      <div className="kpi-val">{counts.unclear}</div>
+                      <div className="kpi-label">Unclear</div>
+                    </div>
+                    <div className="kpi-box kpi-missing">
+                      <div className="kpi-val">{counts.missing}</div>
+                      <div className="kpi-label">Missing</div>
                     </div>
                   </div>
-                  <div className="clarity-bar" aria-label="Scope clarity breakdown">
-                    <div
-                      className="clarity-seg-confirmed"
-                      style={{ width: `${counts.confirmedPct}%` }}
-                    />
-                    <div
-                      className="clarity-seg-unclear"
-                      style={{ width: `${counts.unclearPct}%` }}
-                    />
-                    <div
-                      className="clarity-seg-missing"
-                      style={{ width: `${counts.missingPct}%` }}
-                    />
+
+                  <div style={{ display: "flex", gap: "0.45rem", flexWrap: "wrap" }}>
+                    {needsBriefSync && (
+                      <button
+                        type="button"
+                        className="btn btn-primary"
+                        disabled={syncingBrief}
+                        onClick={() => syncBriefFromItems(items)}
+                      >
+                        <RefreshCw size={14} />
+                        {syncingBrief ? "Syncing..." : "Sync Brief & Checklist"}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className={`btn btn-secondary ${copiedKey === "full" ? "btn-copied" : ""}`}
+                      onClick={() =>
+                        copyToClipboard(
+                          "full",
+                          formatFullPackage(
+                            analysis.original_text,
+                            briefSections,
+                            checklist,
+                            questions
+                          )
+                        )
+                      }
+                    >
+                      {copiedKey === "full" ? <Check size={15} /> : <ClipboardCopy size={15} />}
+                      {copiedKey === "full" ? "Copied Full Package!" : "Copy Full Package"}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-ghost"
+                      onClick={downloadBriefTxt}
+                      title="Download full brief, checklist, and questions as a .txt file"
+                    >
+                      <Download size={15} />
+                    </button>
                   </div>
                 </div>
 
@@ -993,7 +1124,7 @@ export default function App() {
                         placeholder="Add a requirement or open decision manually..."
                         style={{
                           flex: "1 1 220px",
-                          padding: "0.5rem 0.75rem",
+                          padding: "0.52rem 0.78rem",
                           borderRadius: "8px",
                           border: "1px solid var(--border-strong)",
                           fontSize: "0.85rem",
@@ -1003,7 +1134,7 @@ export default function App() {
                         value={newItemStatus}
                         onChange={(e) => setNewItemStatus(e.target.value)}
                         style={{
-                          padding: "0.5rem 0.65rem",
+                          padding: "0.52rem 0.65rem",
                           borderRadius: "8px",
                           border: "1px solid var(--border-strong)",
                           fontSize: "0.85rem",
@@ -1055,7 +1186,15 @@ export default function App() {
                       </div>
                     </div>
 
-                    <div className="brief-table">
+                    <div className="brief-doc">
+                      <div className="brief-doc-header">
+                        <strong style={{ fontSize: "0.86rem", color: "var(--navy-900)" }}>
+                          Project Brief Draft
+                        </strong>
+                        <span style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>
+                          Green dot = Confirmed • Amber dot = Open / To be confirmed
+                        </span>
+                      </div>
                       {briefSections.map((sec) => (
                         <div key={sec.key} className="brief-row">
                           <div className="brief-label">
@@ -1163,7 +1302,7 @@ export default function App() {
                         placeholder="Add deliverable item..."
                         style={{
                           flex: 1,
-                          padding: "0.5rem 0.75rem",
+                          padding: "0.52rem 0.78rem",
                           borderRadius: "8px",
                           border: "1px solid var(--border-strong)",
                           fontSize: "0.85rem",
@@ -1189,7 +1328,7 @@ export default function App() {
                         className={`btn btn-primary ${copiedKey === "questions" ? "btn-copied" : ""}`}
                         disabled={selectedQuestionsCount === 0}
                         onClick={() =>
-                          copyToClipboard("questions", formatQuestionsText(questions))
+                          copyToClipboard("questions", messagePreview)
                         }
                       >
                         {copiedKey === "questions" ? (
@@ -1269,7 +1408,7 @@ export default function App() {
                         placeholder="Add a custom question for the client..."
                         style={{
                           flex: "1 1 240px",
-                          padding: "0.5rem 0.75rem",
+                          padding: "0.52rem 0.78rem",
                           borderRadius: "8px",
                           border: "1px solid var(--border-strong)",
                           fontSize: "0.85rem",
@@ -1279,7 +1418,7 @@ export default function App() {
                         value={newQuestionPrio}
                         onChange={(e) => setNewQuestionPrio(e.target.value)}
                         style={{
-                          padding: "0.5rem 0.65rem",
+                          padding: "0.52rem 0.65rem",
                           borderRadius: "8px",
                           border: "1px solid var(--border-strong)",
                           fontSize: "0.85rem",
@@ -1294,6 +1433,16 @@ export default function App() {
                         Add Question
                       </button>
                     </form>
+
+                    {messagePreview && (
+                      <div className="message-preview-card">
+                        <div style={{ display: "flex", alignItems: "center", gap: "0.45rem", fontSize: "0.8rem", fontWeight: 700, color: "var(--navy-900)" }}>
+                          <MessageSquare size={14} style={{ color: "var(--indigo-600)" }} />
+                          Ready-to-send message preview
+                        </div>
+                        <div className="message-preview-body">{messagePreview}</div>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
