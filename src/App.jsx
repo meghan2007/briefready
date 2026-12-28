@@ -60,7 +60,11 @@ function renderHighlightedText(text, highlights) {
     }
     const cls = span.kind === "unclear" ? "hl-unclear" : "hl-confirmed";
     nodes.push(
-      <mark key={`${span.start}-${span.end}-${idx}`} className={cls}>
+      <mark
+        key={`${span.start}-${span.end}-${idx}`}
+        className={cls}
+        title={span.kind === "unclear" ? "Vague / Unclear wording" : "Verified Confirmed phrase"}
+      >
         {text.slice(span.start, span.end)}
       </mark>
     );
@@ -89,15 +93,13 @@ export default function App() {
   const [highlights, setHighlights] = useState([]);
   const [needsBriefSync, setNeedsBriefSync] = useState(false);
 
-  const [activeTab, setActiveTab] = useState("items"); // items | brief | checklist | questions
+  const [activeTab, setActiveTab] = useState("items");
   const [statusFilter, setStatusFilter] = useState("All");
   const [copiedKey, setCopiedKey] = useState("");
 
-  // Optional opt-in local drafts (never saved automatically)
   const [showDrafts, setShowDrafts] = useState(false);
   const [savedDrafts, setSavedDrafts] = useState([]);
 
-  // New item / question / checklist form states
   const [newItemTitle, setNewItemTitle] = useState("");
   const [newItemStatus, setNewItemStatus] = useState("Confirmed");
   const [newChecklistTitle, setNewChecklistTitle] = useState("");
@@ -136,7 +138,17 @@ export default function App() {
       else if (item.status === "Unclear") unclear += 1;
       else if (item.status === "Missing") missing += 1;
     }
-    return { confirmed, unclear, missing };
+    const total = Math.max(confirmed + unclear + missing, 1);
+    return {
+      confirmed,
+      unclear,
+      missing,
+      total,
+      clarityPct: Math.round((confirmed / total) * 100),
+      confirmedPct: (confirmed / total) * 100,
+      unclearPct: (unclear / total) * 100,
+      missingPct: (missing / total) * 100,
+    };
   }, [items]);
 
   const filteredItems = useMemo(() => {
@@ -224,7 +236,6 @@ export default function App() {
   function handleResetBriefSections() {
     if (!analysis) return;
     setBriefSections((prev) => prev.map((s) => ({ ...s, user_edited: false })));
-    // Force full rebuild without preserving manual brief edits
     setSyncingBrief(true);
     fetch("/api/brief", {
       method: "POST",
@@ -273,8 +284,7 @@ export default function App() {
       downgraded_reason: null,
       user_edited: true,
     };
-    const next = [...items, item];
-    setItems(next);
+    setItems((prev) => [...prev, item]);
     setNewItemTitle("");
     setNeedsBriefSync(true);
   }
@@ -447,13 +457,21 @@ export default function App() {
           <div className="brand">
             <div className="brand-mark">B</div>
             <div>
-              <div className="brand-title">BriefReady</div>
+              <div className="brand-title-row">
+                <span className="brand-title">BriefReady</span>
+                <span className="brand-badge">ByteForge</span>
+              </div>
               <div className="brand-subtitle">From Unclear Requests to Clear Project Briefs</div>
             </div>
           </div>
 
           <div className="topbar-actions">
-            {modeBadge && <span className={modeBadge.cls}>{modeBadge.label}</span>}
+            {modeBadge && (
+              <span className={modeBadge.cls}>
+                <span className="mode-dot" />
+                {modeBadge.label}
+              </span>
+            )}
 
             <button
               type="button"
@@ -485,9 +503,35 @@ export default function App() {
         </div>
       </header>
 
+      <div className="workflow-ribbon">
+        <div className="workflow-ribbon-inner">
+          <div className="workflow-steps" aria-label="Product workflow">
+            <span className={`wf-step ${inputText.trim() ? "done" : ""}`}>
+              <span className="wf-num">1</span> Paste Client Message
+            </span>
+            <span className="wf-sep">→</span>
+            <span className={`wf-step ${analysis ? "done" : ""}`}>
+              <span className="wf-num">2</span> Verify Facts vs. Gaps
+            </span>
+            <span className="wf-sep">→</span>
+            <span className={`wf-step ${analysis ? "done" : ""}`}>
+              <span className="wf-num">3</span> Edit Brief &amp; Checklist
+            </span>
+            <span className="wf-sep">→</span>
+            <span className={`wf-step ${copiedKey ? "done" : ""}`}>
+              <span className="wf-num">4</span> Copy Questions to Client
+            </span>
+          </div>
+          <span className="guard-badge-inline">
+            <ShieldCheck size={13} />
+            No-Invention Rule: Only quoted phrases become Confirmed
+          </span>
+        </div>
+      </div>
+
       <main className="main-container">
         {showDrafts && (
-          <section className="drafts-drawer" aria-label="Locally saved drafts">
+          <section className="drafts-drawer fade-in" aria-label="Locally saved drafts">
             <div className="panel-header">
               <div>
                 <div className="panel-eyebrow">Optional Local Browser Drafts</div>
@@ -548,10 +592,10 @@ export default function App() {
 
         <div className="workspace-grid">
           {/* LEFT PANEL: Original Request Input / Preserved View */}
-          <section className="panel">
+          <section className="panel panel-sticky">
             <div className="panel-header">
               <span className="panel-eyebrow">
-                {analysis && !isEditingInput ? "Original Request (Preserved)" : "Paste Client Request"}
+                {analysis && !isEditingInput ? "Original Request (Preserved)" : "Client Request Input"}
               </span>
               {analysis && (
                 <button
@@ -566,21 +610,22 @@ export default function App() {
 
             {(!analysis || isEditingInput) && (
               <>
-                <div style={{ fontSize: "0.78rem", color: "var(--text-muted)", marginBottom: "0.4rem" }}>
-                  Try a fictional sample request:
+                <div style={{ fontSize: "0.78rem", color: "var(--text-muted)", marginBottom: "0.45rem" }}>
+                  Try a realistic sample request:
                 </div>
-                <div className="sample-chips">
+                <div className="sample-grid">
                   {samples.map((s) => (
                     <button
                       key={s.id}
                       type="button"
-                      className="sample-chip"
+                      className={`sample-card-btn ${inputText === s.text ? "selected" : ""}`}
                       onClick={() => {
                         setInputText(s.text);
                         setErrorMsg("");
                       }}
                     >
-                      {s.label}
+                      <span className="sample-card-title">{s.label}</span>
+                      <span className="sample-card-tag">{s.tag}</span>
                     </button>
                   ))}
                 </div>
@@ -607,7 +652,7 @@ export default function App() {
             )}
 
             {analysis && !isEditingInput && (
-              <>
+              <div className="fade-in">
                 <div className="preserved-box" aria-label="Preserved original client request">
                   {renderHighlightedText(analysis.original_text, highlights)}
                 </div>
@@ -621,7 +666,20 @@ export default function App() {
                     Vague / unclear wording
                   </span>
                 </div>
-              </>
+
+                {analysis.vague_terms_found && analysis.vague_terms_found.length > 0 && (
+                  <div className="vague-chip-row">
+                    <span style={{ fontSize: "0.74rem", fontWeight: 600, color: "var(--text-muted)" }}>
+                      Vague terms flagged:
+                    </span>
+                    {analysis.vague_terms_found.map((term) => (
+                      <span key={term} className="vague-chip">
+                        “{term}”
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
             )}
 
             {errorMsg && (
@@ -653,7 +711,7 @@ export default function App() {
               <div className="notice-card notice-info">
                 <ShieldCheck size={16} style={{ flexShrink: 0, marginTop: "2px" }} />
                 <div>
-                  <strong>No-invention rule:</strong> {analysis.mode_notice}
+                  <strong>Verification engine:</strong> {analysis.mode_notice}
                   {analysis.guard_downgrades > 0 && (
                     <div style={{ marginTop: "0.25rem", fontWeight: 600 }}>
                       Guard caught and downgraded {analysis.guard_downgrades} unverified claim(s).
@@ -667,85 +725,108 @@ export default function App() {
           {/* RIGHT PANEL: Analysis, Editable Brief, Deliverables Checklist, Questions */}
           <section className="panel">
             {!analysis ? (
-              <div style={{ padding: "1.75rem 0.5rem" }}>
-                <div className="panel-eyebrow" style={{ marginBottom: "0.5rem" }}>
-                  How BriefReady Works
-                </div>
-                <h2 style={{ margin: "0 0 0.5rem", fontSize: "1.25rem", color: "var(--navy-900)" }}>
-                  Separate facts from assumptions before quoting or building
-                </h2>
-                <p style={{ margin: "0 0 1rem", color: "var(--text-secondary)", fontSize: "0.92rem" }}>
-                  Paste any vague client chat or email on the left (or click a sample) and hit{" "}
-                  <strong>Analyse request</strong>. You will immediately get:
+              <div className="hero-empty fade-in">
+                <div className="panel-eyebrow">What You Get in One Click</div>
+                <h2>Turn ambiguous client chats into an editable, quote-ready brief</h2>
+                <p style={{ margin: "0 0 0.75rem", color: "var(--text-secondary)", fontSize: "0.93rem" }}>
+                  Select a sample request on the left or paste any message from WhatsApp, Slack, or email and click{" "}
+                  <strong>Analyse request</strong>. BriefReady keeps every confirmed point tied to the client’s exact words.
                 </p>
-                <div className="req-list">
-                  <div className="item-row">
+
+                <div className="feature-trio">
+                  <div className="feature-tile">
                     <span className="status-pill status-confirmed">Confirmed</span>
-                    <div style={{ fontSize: "0.86rem", color: "var(--text-secondary)" }}>
-                      Requirements backed by an exact phrase quoted from the client’s message.
-                    </div>
+                    <h3>Source-Backed Facts</h3>
+                    <p>Every confirmed requirement quotes the exact phrase found in the client’s request.</p>
                   </div>
-                  <div className="item-row">
+                  <div className="feature-tile">
                     <span className="status-pill status-unclear">Unclear</span>
-                    <div style={{ fontSize: "0.86rem", color: "var(--text-secondary)" }}>
-                      Subjective words like <em>modern</em>, <em>professional</em>, or{" "}
-                      <em>quickly</em> flagged before they turn into rework.
-                    </div>
+                    <h3>Ambiguity Caught Early</h3>
+                    <p>Subjective words like <em>modern</em>, <em>simple</em>, or <em>quickly</em> are flagged before quoting.</p>
                   </div>
-                  <div className="item-row">
+                  <div className="feature-tile">
                     <span className="status-pill status-missing">Missing</span>
-                    <div style={{ fontSize: "0.86rem", color: "var(--text-secondary)" }}>
-                      Essential decisions (pages, payment methods, deadline, budget, content owner)
-                      marked <strong>To be confirmed</strong> alongside prioritised questions to copy.
-                    </div>
+                    <h3>Open Decisions Marked</h3>
+                    <p>Missing pages, payment methods, deadline, and budget stay “To be confirmed” with questions ready to send.</p>
                   </div>
+                </div>
+
+                <div className="preview-strip">
+                  <strong>Built-in deliverables:</strong> Editable 9-Section Brief • Interactive Deliverables Checklist • Prioritised Client Questions (High / Medium / Low) • One-Click Copy
                 </div>
               </div>
             ) : (
-              <>
-                <div className="summary-bar">
-                  <div className="counter-group">
-                    <span className="status-pill status-confirmed">
-                      Confirmed {counts.confirmed}
-                    </span>
-                    <span className="status-pill status-unclear">
-                      Unclear {counts.unclear}
-                    </span>
-                    <span className="status-pill status-missing">
-                      Missing {counts.missing}
-                    </span>
-                  </div>
+              <div className="fade-in">
+                <div className="clarity-card">
+                  <div className="clarity-top">
+                    <div className="counter-group">
+                      <span className="status-pill status-confirmed">
+                        Confirmed {counts.confirmed}
+                      </span>
+                      <span className="status-pill status-unclear">
+                        Unclear {counts.unclear}
+                      </span>
+                      <span className="status-pill status-missing">
+                        Missing {counts.missing}
+                      </span>
+                      <span
+                        style={{
+                          fontFamily: "'JetBrains Mono', monospace",
+                          fontSize: "0.75rem",
+                          color: "var(--text-secondary)",
+                          paddingLeft: "0.25rem",
+                          alignSelf: "center",
+                        }}
+                      >
+                        {counts.clarityPct}% confirmed scope
+                      </span>
+                    </div>
 
-                  <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
-                    {needsBriefSync && (
+                    <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+                      {needsBriefSync && (
+                        <button
+                          type="button"
+                          className="btn btn-primary"
+                          disabled={syncingBrief}
+                          onClick={() => syncBriefFromItems(items)}
+                        >
+                          <RefreshCw size={14} />
+                          {syncingBrief ? "Syncing..." : "Sync Brief & Checklist"}
+                        </button>
+                      )}
                       <button
                         type="button"
-                        className="btn btn-primary"
-                        disabled={syncingBrief}
-                        onClick={() => syncBriefFromItems(items)}
-                      >
-                        <RefreshCw size={14} />
-                        {syncingBrief ? "Syncing..." : "Sync Brief & Checklist"}
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="btn btn-secondary"
-                      onClick={() =>
-                        copyToClipboard(
-                          "full",
-                          formatFullPackage(
-                            analysis.original_text,
-                            briefSections,
-                            checklist,
-                            questions
+                        className={`btn btn-secondary ${copiedKey === "full" ? "btn-copied" : ""}`}
+                        onClick={() =>
+                          copyToClipboard(
+                            "full",
+                            formatFullPackage(
+                              analysis.original_text,
+                              briefSections,
+                              checklist,
+                              questions
+                            )
                           )
-                        )
-                      }
-                    >
-                      {copiedKey === "full" ? <Check size={15} /> : <ClipboardCopy size={15} />}
-                      {copiedKey === "full" ? "Copied Full Package!" : "Copy Full Package"}
-                    </button>
+                        }
+                      >
+                        {copiedKey === "full" ? <Check size={15} /> : <ClipboardCopy size={15} />}
+                        {copiedKey === "full" ? "Copied Full Package!" : "Copy Full Package"}
+                      </button>
+                    </div>
+                  </div>
+                  <div className="clarity-bar" aria-label="Scope clarity breakdown">
+                    <div
+                      className="clarity-seg-confirmed"
+                      style={{ width: `${counts.confirmedPct}%` }}
+                    />
+                    <div
+                      className="clarity-seg-unclear"
+                      style={{ width: `${counts.unclearPct}%` }}
+                    />
+                    <div
+                      className="clarity-seg-missing"
+                      style={{ width: `${counts.missingPct}%` }}
+                    />
                   </div>
                 </div>
 
@@ -798,7 +879,7 @@ export default function App() {
 
                 {/* TAB 1: THREE-WAY CLASSIFICATION */}
                 {activeTab === "items" && (
-                  <div>
+                  <div className="fade-in">
                     <div className="filter-bar">
                       <div className="filter-pills">
                         {["All", "Confirmed", "Unclear", "Missing"].map((f) => (
@@ -871,6 +952,7 @@ export default function App() {
                             </div>
 
                             <div className="req-meta">
+                              {item.category && <span className="category-tag">{item.category}</span>}
                               {item.source_phrase ? (
                                 <span>
                                   Evidence:{" "}
@@ -882,7 +964,7 @@ export default function App() {
                                 </span>
                               )}
                               {item.explanation && (
-                                <div style={{ marginTop: "0.25rem", color: "var(--text-muted)" }}>
+                                <div style={{ marginTop: "0.28rem", color: "var(--text-muted)" }}>
                                   {item.explanation}
                                 </div>
                               )}
@@ -900,7 +982,7 @@ export default function App() {
                       style={{
                         display: "flex",
                         gap: "0.5rem",
-                        marginTop: "0.9rem",
+                        marginTop: "0.95rem",
                         flexWrap: "wrap",
                       }}
                     >
@@ -911,8 +993,8 @@ export default function App() {
                         placeholder="Add a requirement or open decision manually..."
                         style={{
                           flex: "1 1 220px",
-                          padding: "0.48rem 0.7rem",
-                          borderRadius: "6px",
+                          padding: "0.5rem 0.75rem",
+                          borderRadius: "8px",
                           border: "1px solid var(--border-strong)",
                           fontSize: "0.85rem",
                         }}
@@ -921,8 +1003,8 @@ export default function App() {
                         value={newItemStatus}
                         onChange={(e) => setNewItemStatus(e.target.value)}
                         style={{
-                          padding: "0.48rem 0.6rem",
-                          borderRadius: "6px",
+                          padding: "0.5rem 0.65rem",
+                          borderRadius: "8px",
                           border: "1px solid var(--border-strong)",
                           fontSize: "0.85rem",
                         }}
@@ -941,7 +1023,7 @@ export default function App() {
 
                 {/* TAB 2: EDITABLE STRUCTURED BRIEF */}
                 {activeTab === "brief" && (
-                  <div>
+                  <div className="fade-in">
                     <div className="filter-bar">
                       <span style={{ fontSize: "0.82rem", color: "var(--text-secondary)" }}>
                         Built from <strong>Confirmed</strong> items only. Open items stay marked{" "}
@@ -959,7 +1041,7 @@ export default function App() {
                         </button>
                         <button
                           type="button"
-                          className="btn btn-primary"
+                          className={`btn btn-primary ${copiedKey === "brief" ? "btn-copied" : ""}`}
                           onClick={() =>
                             copyToClipboard(
                               "brief",
@@ -977,8 +1059,14 @@ export default function App() {
                       {briefSections.map((sec) => (
                         <div key={sec.key} className="brief-row">
                           <div className="brief-label">
-                            {sec.label}
-                            {sec.user_edited && <span className="badge-edited">Edited</span>}
+                            <span>
+                              {sec.label}
+                              {sec.user_edited && <span className="badge-edited">Edited</span>}
+                            </span>
+                            <span
+                              className={`brief-dot ${sec.has_open_items ? "open" : "confirmed"}`}
+                              title={sec.has_open_items ? "Contains open / unconfirmed details" : "Confirmed"}
+                            />
                           </div>
                           <div className="brief-value">
                             <textarea
@@ -997,14 +1085,14 @@ export default function App() {
 
                 {/* TAB 3: DELIVERABLES CHECKLIST */}
                 {activeTab === "checklist" && (
-                  <div>
+                  <div className="fade-in">
                     <div className="filter-bar">
                       <span style={{ fontSize: "0.82rem", color: "var(--text-secondary)" }}>
                         Track confirmed deliverables vs. open scope items.
                       </span>
                       <button
                         type="button"
-                        className="btn btn-primary"
+                        className={`btn btn-primary ${copiedKey === "checklist" ? "btn-copied" : ""}`}
                         onClick={() =>
                           copyToClipboard("checklist", formatChecklistText(checklist))
                         }
@@ -1026,7 +1114,7 @@ export default function App() {
                             checked={item.checked}
                             onChange={() => toggleChecklist(item.id)}
                             aria-label={`Mark ${item.title} complete`}
-                            style={{ width: "17px", height: "17px", cursor: "pointer" }}
+                            style={{ width: "18px", height: "18px", cursor: "pointer", accentColor: "#2563eb" }}
                           />
                           <div style={{ flex: 1, minWidth: 0 }}>
                             <input
@@ -1066,7 +1154,7 @@ export default function App() {
 
                     <form
                       onSubmit={addChecklistItem}
-                      style={{ display: "flex", gap: "0.5rem", marginTop: "0.9rem" }}
+                      style={{ display: "flex", gap: "0.5rem", marginTop: "0.95rem" }}
                     >
                       <input
                         type="text"
@@ -1075,8 +1163,8 @@ export default function App() {
                         placeholder="Add deliverable item..."
                         style={{
                           flex: 1,
-                          padding: "0.48rem 0.7rem",
-                          borderRadius: "6px",
+                          padding: "0.5rem 0.75rem",
+                          borderRadius: "8px",
                           border: "1px solid var(--border-strong)",
                           fontSize: "0.85rem",
                         }}
@@ -1091,14 +1179,14 @@ export default function App() {
 
                 {/* TAB 4: PRIORITISED CLIENT QUESTIONS */}
                 {activeTab === "questions" && (
-                  <div>
+                  <div className="fade-in">
                     <div className="filter-bar">
                       <span style={{ fontSize: "0.82rem", color: "var(--text-secondary)" }}>
                         Ordered by scope, cost, and timeline impact. Select questions to copy into chat or email.
                       </span>
                       <button
                         type="button"
-                        className="btn btn-primary"
+                        className={`btn btn-primary ${copiedKey === "questions" ? "btn-copied" : ""}`}
                         disabled={selectedQuestionsCount === 0}
                         onClick={() =>
                           copyToClipboard("questions", formatQuestionsText(questions))
@@ -1125,7 +1213,7 @@ export default function App() {
                               updateQuestion(q.id, { selected: e.target.checked })
                             }
                             aria-label="Include question when copying"
-                            style={{ width: "17px", height: "17px", marginTop: "4px", cursor: "pointer" }}
+                            style={{ width: "18px", height: "18px", marginTop: "4px", cursor: "pointer", accentColor: "#2563eb" }}
                           />
                           <select
                             value={q.priority}
@@ -1145,10 +1233,10 @@ export default function App() {
                               value={q.question}
                               onChange={(e) => updateQuestion(q.id, { question: e.target.value })}
                               aria-label="Clarification question"
-                              style={{ padding: "0.15rem 0.3rem", fontWeight: 500 }}
+                              style={{ padding: "0.18rem 0.35rem", fontWeight: 500 }}
                             />
                             {q.rationale && (
-                              <div style={{ fontSize: "0.76rem", color: "var(--text-muted)", paddingLeft: "0.3rem" }}>
+                              <div style={{ fontSize: "0.76rem", color: "var(--text-muted)", paddingLeft: "0.35rem" }}>
                                 Impact: {q.rationale}
                               </div>
                             )}
@@ -1170,7 +1258,7 @@ export default function App() {
                       style={{
                         display: "flex",
                         gap: "0.5rem",
-                        marginTop: "0.9rem",
+                        marginTop: "0.95rem",
                         flexWrap: "wrap",
                       }}
                     >
@@ -1181,8 +1269,8 @@ export default function App() {
                         placeholder="Add a custom question for the client..."
                         style={{
                           flex: "1 1 240px",
-                          padding: "0.48rem 0.7rem",
-                          borderRadius: "6px",
+                          padding: "0.5rem 0.75rem",
+                          borderRadius: "8px",
                           border: "1px solid var(--border-strong)",
                           fontSize: "0.85rem",
                         }}
@@ -1191,8 +1279,8 @@ export default function App() {
                         value={newQuestionPrio}
                         onChange={(e) => setNewQuestionPrio(e.target.value)}
                         style={{
-                          padding: "0.48rem 0.6rem",
-                          borderRadius: "6px",
+                          padding: "0.5rem 0.65rem",
+                          borderRadius: "8px",
                           border: "1px solid var(--border-strong)",
                           fontSize: "0.85rem",
                         }}
@@ -1208,7 +1296,7 @@ export default function App() {
                     </form>
                   </div>
                 )}
-              </>
+              </div>
             )}
           </section>
         </div>
