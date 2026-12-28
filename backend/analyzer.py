@@ -101,7 +101,7 @@ def analyze_request(
     Returns (items, questions, analysis_mode, mode_notice, model_used).
     """
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
-    model_name = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
+    configured_model = os.getenv("GEMINI_MODEL", "gemini-flash-latest").strip() or "gemini-flash-latest"
 
     if not api_key:
         items, questions, mode = analyze_with_fallback(request_text)
@@ -113,40 +113,49 @@ def analyze_request(
         )
         return items, questions, mode, notice, None
 
+    candidate_models: List[str] = []
+    for m in (configured_model, "gemini-flash-latest", "gemini-3.8-flash", "gemini-3.5-flash"):
+        if m and m not in candidate_models:
+            candidate_models.append(m)
+
     last_error: Optional[Exception] = None
-    for _attempt in range(2):
-        try:
-            payload = _call_gemini(request_text, api_key=api_key, model_name=model_name)
-            items = [
-                RequirementItem(
-                    id=f"req-{idx}",
-                    title=entry.title,
-                    status=entry.status,
-                    category=entry.category,
-                    source_phrase=entry.source_phrase,
-                    explanation=entry.explanation,
-                    vague_terms=entry.vague_terms,
+    for model_name in candidate_models:
+        for _attempt in range(2):
+            try:
+                payload = _call_gemini(request_text, api_key=api_key, model_name=model_name)
+                items = [
+                    RequirementItem(
+                        id=f"req-{idx}",
+                        title=entry.title,
+                        status=entry.status,
+                        category=entry.category,
+                        source_phrase=entry.source_phrase,
+                        explanation=entry.explanation,
+                        vague_terms=entry.vague_terms,
+                    )
+                    for idx, entry in enumerate(payload.items, start=1)
+                ]
+                questions = [
+                    ClarificationQuestion(
+                        id=f"q-{idx}",
+                        priority=q.priority,
+                        question=q.question,
+                        rationale=q.rationale,
+                    )
+                    for idx, q in enumerate(payload.questions, start=1)
+                ]
+                return (
+                    items,
+                    questions,
+                    "gemini",
+                    f"Analyzed with Gemini ({model_name}) + deterministic source-phrase verification.",
+                    model_name,
                 )
-                for idx, entry in enumerate(payload.items, start=1)
-            ]
-            questions = [
-                ClarificationQuestion(
-                    id=f"q-{idx}",
-                    priority=q.priority,
-                    question=q.question,
-                    rationale=q.rationale,
-                )
-                for idx, q in enumerate(payload.questions, start=1)
-            ]
-            return (
-                items,
-                questions,
-                "gemini",
-                f"Analyzed with Gemini ({model_name}) + deterministic source-phrase verification.",
-                model_name,
-            )
-        except Exception as exc:  # noqa: BLE001 - intentionally fall back on API/schema failure
-            last_error = exc
+            except Exception as exc:  # noqa: BLE001 - fall back across models or offline analyzer
+                last_error = exc
+                # Retry once on transient/schema errors; skip straight to next model on 404 model retirement
+                if getattr(exc, "code", None) == 404:
+                    break
 
     items, questions, mode = analyze_with_fallback(request_text)
     if last_error is not None:
@@ -163,4 +172,4 @@ def analyze_request(
     notice = (
         f"Gemini API unavailable ({err_hint}); showing {'cached demo' if mode == 'cached' else 'rule-based fallback'} analysis."
     )
-    return items, questions, mode, notice, model_name
+    return items, questions, mode, notice, configured_model

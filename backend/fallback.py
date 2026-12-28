@@ -240,13 +240,19 @@ _VAGUE_CATEGORY_HINTS: Dict[str, RequirementCategory] = {
 
 
 def _extract_clause_around(text: str, start: int, end: int) -> str:
-    """Return a readable phrase from the same sentence/clause containing [start:end]."""
+    """Return a readable whole-word phrase from the same sentence/clause containing [start:end]."""
     left_sep = max(text.rfind(".", 0, start), text.rfind("\n", 0, start), text.rfind(",", 0, start))
     right_candidates = [idx for idx in (text.find(".", end), text.find("\n", end), text.find(",", end)) if idx != -1]
     right_sep = min(right_candidates) if right_candidates else len(text)
     clause = text[left_sep + 1 : right_sep].strip()
-    if len(clause) > 90:
-        clause = text[max(0, start - 20) : min(len(text), end + 25)].strip()
+    if len(clause) > 100:
+        win_start = max(0, start - 24)
+        while win_start > 0 and not text[win_start - 1].isspace():
+            win_start -= 1
+        win_end = min(len(text), end + 30)
+        while win_end < len(text) and not text[win_end].isspace():
+            win_end += 1
+        clause = text[win_start:win_end].strip().rstrip(".,;:")
     return clause or text[start:end]
 
 

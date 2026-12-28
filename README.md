@@ -44,7 +44,7 @@ python -m pytest -v
 ## Deploying to Vercel
 1. Push this repository to GitHub.
 2. Import the repository into Vercel.
-3. Add `GEMINI_API_KEY` (and optional `GEMINI_MODEL=gemini-2.5-flash`) in Vercel Project Environment Variables.
+3. Add `GEMINI_API_KEY` (and optional `GEMINI_MODEL=gemini-flash-latest`) in Vercel Project Environment Variables.
 4. Deploy — `vercel.json` builds the React frontend (`npm run build` -> `dist/`) and routes `/api/*` to `api/index.py`.
 
 ## Honest Limits
