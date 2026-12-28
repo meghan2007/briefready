@@ -152,9 +152,11 @@ def analyze_request(
     if last_error is not None:
         code = getattr(last_error, "code", None)
         status = getattr(last_error, "status", None)
+        raw_msg = str(getattr(last_error, "message", "") or last_error)
+        safe_msg = "API key rejected by Google" if "api key" in raw_msg.lower() else raw_msg[:90]
         detail = f" {code}" if code else ""
         if status:
-            detail += f" ({status})"
+            detail += f" ({status}: {safe_msg})"
         err_hint = f"{type(last_error).__name__}{detail}"
     else:
         err_hint = "Error"
