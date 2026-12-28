@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>BriefReady — Round 2 Project Report (Team ByteForge)</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 13mm 14mm;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
+      color: #0f172a;
+      line-height: 1.42;
+      font-size: 9.8pt;
+      background: #ffffff;
+    }
+    .cover-banner {
+      background: #0b1e3b;
+      color: #ffffff;
+      padding: 20px 24px;
+      border-radius: 10px;
+      border-bottom: 5px solid #1d5bf5;
+      margin-bottom: 14px;
+    }
+    .eyebrow {
+      font-size: 8.5pt;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #60a5fa;
+      margin-bottom: 6px;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 24pt;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      font-size: 11.5pt;
+      color: #cbd5e1;
+      margin: 0 0 16px;
+    }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      border-top: 1px solid rgba(255,255,255,0.16);
+      padding-top: 12px;
+      font-size: 9.2pt;
+    }
+    .meta-label { color: #93c5fd; font-size: 8pt; text-transform: uppercase; font-weight: 700; }
+    .meta-val { color: #ffffff; font-weight: 600; }
+
+    h2 {
+      font-size: 12.5pt;
+      color: #0b1e3b;
+      border-left: 4px solid #1d5bf5;
+      padding-left: 10px;
+      margin: 15px 0 7px;
+      page-break-after: avoid;
+    }
+    h3 {
+      font-size: 11pt;
+      color: #1e3a8a;
+      margin: 12px 0 4px;
+      page-break-after: avoid;
+    }
+    p { margin: 0 0 8px; color: #334155; }
+    ul { margin: 4px 0 10px 18px; padding: 0; color: #334155; }
+    li { margin-bottom: 4px; }
+    code {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 9pt;
+      background: #f1f5f9;
+      padding: 1px 4px;
+      border-radius: 3px;
+      color: #0f172a;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 14px;
+      font-size: 9.5pt;
+      page-break-inside: avoid;
+    }
+    th {
+      background: #0b1e3b;
+      color: #ffffff;
+      text-align: left;
+      padding: 7px 9px;
+      font-weight: 600;
+    }
+    td {
+      border: 1px solid #cbd5e1;
+      padding: 7px 9px;
+      vertical-align: top;
+      color: #1e293b;
+    }
+    tr:nth-child(even) td { background: #f8fafc; }
+    .card-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 8px 0 12px;
+    }
+    .card {
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 10px 12px;
+      background: #f8fafc;
+      page-break-inside: avoid;
+    }
+    .card-title { font-weight: 700; color: #0b1e3b; margin-bottom: 3px; font-size: 10pt; }
+    .pill {
+      display: inline-block;
+      font-size: 8pt;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: #dcfce7;
+      color: #166534;
+    }
+    .improvement-box {
+      border: 1px solid #bfdbfe;
+      border-left: 4px solid #1d5bf5;
+      background: #f8fafc;
+      border-radius: 6px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      page-break-inside: avoid;
+    }
+    .footer-note {
+      margin-top: 22px;
+      padding-top: 10px;
+      border-top: 1px solid #e2e8f0;
+      font-size: 8.5pt;
+      color: #64748b;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="cover-banner">
+    <div class="eyebrow">HackTheFuture Hackathon by BuildX — Round 2 Submission</div>
+    <h1>BriefReady</h1>
+    <p class="subtitle">From Unclear Requests to Clear Project Briefs — Working Round 2 Product &amp; Technical Report</p>
+    <div class="meta-grid">
+      <div>
+        <div class="meta-label">Team Name</div>
+        <div class="meta-val">ByteForge</div>
+      </div>
+      <div>
+        <div class="meta-label">Team Leader</div>
+        <div class="meta-val">VELAGA VENKATA MEGHAN (meghan4167@gmail.com)</div>
+      </div>
+      <div>
+        <div class="meta-label">Team Member</div>
+        <div class="meta-val">KURAPATI SONIKA (SRM IST, Year 2 CSE-AIML)</div>
+      </div>
+    </div>
+  </div>
+
+  <h2>1. Product Overview &amp; Round 2 Readiness</h2>
+  <p>
+    BriefReady is now a working end-to-end web application that opens directly into the brief-review workspace with zero login wall.
+    A user or judge can paste any vague client request (or load one of three built-in fictional sample requests) and immediately receive:
+  </p>
+  <ul>
+    <li>The <strong>preserved original wording</strong> displayed alongside results with color-coded evidence and ambiguity highlights.</li>
+    <li>Extracted items classified into <strong>Confirmed</strong>, <strong>Unclear</strong>, and <strong>Missing</strong>, each backed by verbatim source phrases or explicit gap explanations.</li>
+    <li>An <strong>editable 9-section Structured Brief</strong> generated strictly from Confirmed items, with unconfirmed sections marked <em>“To be confirmed”</em>.</li>
+    <li>An interactive <strong>Deliverables Checklist</strong> and <strong>Prioritised Clarification Questions</strong> (High / Medium / Low) ready for one-click copying.</li>
+  </ul>
+
+  <h2>2. List of Completed Features</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 26%;">Feature</th>
+        <th style="width: 58%;">Implemented Behavior</th>
+        <th style="width: 16%;">Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Zero-Friction Request Input &amp; Samples</strong></td>
+        <td>Immediate paste box with 3 fictional sample requests (Clothing Business Website, Dental Clinic Booking App, B2B Analytics Dashboard) and instant analysis trigger.</td>
+        <td><span class="pill">Completed</span></td>
+      </tr>
+      <tr>
+        <td><strong>Preserved Original Text + Highlights</strong></td>
+        <td>Read-only side-by-side display of the exact pasted message with non-overlapping green (Confirmed evidence) and amber (Unclear / vague terms) highlights.</td>
+        <td><span class="pill">Completed</span></td>
+      </tr>
+      <tr>
+        <td><strong>Three-Way Classification</strong></td>
+        <td>Extracts deliverables, features, constraints, timeline, budget, design direction, content, and responsibilities into Confirmed, Unclear, and Missing cards with filter pills.</td>
+        <td><span class="pill">Completed</span></td>
+      </tr>
+      <tr>
+        <td><strong>Deterministic No-Invention Guard</strong></td>
+        <td>Backend verifies every Confirmed item’s <code>source_phrase</code> against the original text (case/quote/whitespace tolerant) and auto-downgrades unverified claims to Unclear.</td>
+        <td><span class="pill">Completed</span></td>
+      </tr>
+      <tr>
+        <td><strong>Vague-Term Ambiguity Detection</strong></td>
+        <td>Curated ambiguity vocabulary (<code>modern</code>, <code>professional</code>, <code>quickly</code>, <code>simple</code>, <code>ASAP</code>, etc.) combined with AI context flags subjective words before assumptions form.</td>
+        <td><span class="pill">Completed</span></td>
+      </tr>
+      <tr>
+        <td><strong>Editable 9-Section Structured Brief</strong></td>
+        <td>Template covering Project, Objective, Confirmed requirements, Pages &amp; features, Design direction, Timeline, Budget, Content, and Responsibilities; all fields directly editable.</td>
+        <td><span class="pill">Completed</span></td>
+      </tr>
+      <tr>
+        <td><strong>Status Override &amp; Live Brief Sync</strong></td>
+        <td>Users can edit item titles, override Confirmed/Unclear/Missing status, add custom items, and rebuild the brief &amp; checklist via <code>POST /api/brief</code> while preserving manual brief edits.</td>
+        <td><span class="pill">Completed</span></td>
+      </tr>
+      <tr>
+        <td><strong>Deliverables Checklist</strong></td>
+        <td>Interactive checkable list separating <em>Confirmed</em> deliverables from <em>Open</em> scope items, with inline editing, adding, and deleting.</td>
+        <td><span class="pill">Completed</span></td>
+      </tr>
+      <tr>
+        <td><strong>Prioritised Clarification Questions</strong></td>
+        <td>Questions ranked High / Medium / Low by scope, cost, and timeline impact; users can toggle selection, edit wording, change priority, or add custom questions.</td>
+        <td><span class="pill">Completed</span></td>
+      </tr>
+      <tr>
+        <td><strong>One-Click Copy Suite</strong></td>
+        <td>One-click clipboard copy for the Structured Brief, Deliverables Checklist, Selected Client Questions (polite message format), or the Full Package.</td>
+        <td><span class="pill">Completed</span></td>
+      </tr>
+      <tr>
+        <td><strong>Responsible-Design Safeguards</strong></td>
+        <td>Pre-paste warning, live email/phone/API-key/password detector, prompt-injection data delimiters, no server storage by default, optional opt-in browser drafts, and honest-limits notice.</td>
+        <td><span class="pill">Completed</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>3. Technology &amp; Implementation Details</h2>
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-title">Frontend (React 18 + Vite)</div>
+      <p>Built in <code>src/App.jsx</code>, <code>src/utils/formatters.js</code>, and <code>src/index.css</code>. Uses a responsive two-column workspace: preserved original text on the left and tabbed Analysis / Brief / Deliverables / Questions panels on the right.</p>
+    </div>
+    <div class="card">
+      <div class="card-title">Backend (Python FastAPI + Pydantic v2)</div>
+      <p>Modular backend under <code>backend/</code>: <code>main.py</code> (API + sliding-window rate limiter), <code>schemas.py</code> (typed contracts), <code>verifier.py</code> (no-invention guard &amp; highlight spans), <code>brief_builder.py</code> (9-section deterministic template), <code>analyzer.py</code>, and <code>fallback.py</code>.</p>
+    </div>
+    <div class="card">
+      <div class="card-title">AI Integration &amp; Verification Pipeline</div>
+      <p>Uses Google’s <code>google-genai</code> SDK with configurable <code>GEMINI_MODEL</code> (default <code>gemini-2.5-flash</code>) and structured JSON schema output. Wraps client text in <code>&lt;client_request&gt;</code> tags, retries once on schema error, and validates every Confirmed quote in Python.</p>
+    </div>
+    <div class="card">
+      <div class="card-title">Deployment &amp; Testing</div>
+      <p>Configured for Vercel via <code>vercel.json</code> and <code>api/index.py</code> (keeping <code>GEMINI_API_KEY</code> strictly server-side). Verified with automated <code>pytest</code> suite (<code>tests/test_backend.py</code>) and Vite production build.</p>
+    </div>
+  </div>
+  <p><strong>API Endpoints:</strong> <code>GET /api/health</code> (service status), <code>GET /api/samples</code> (fictional examples), <code>POST /api/analyze</code> (full extraction + verification + brief), and <code>POST /api/brief</code> (rebuilds brief, checklist, and highlights after user overrides).</p>
+
+  <h2>4. Changes Made to the Original Round 1 Plan</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 26%;">Area</th>
+        <th style="width: 37%;">Original Round 1 Plan</th>
+        <th style="width: 37%;">Round 2 Change &amp; Rationale</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Draft Persistence (Supabase vs. Local)</strong></td>
+        <td>Optional Supabase Postgres database with row-level security for saved briefs.</td>
+        <td><strong>Postponed Supabase; added opt-in browser <code>localStorage</code> drafts.</strong> Matches our Round 1 risk fallback to keep Round 2 free of login walls, zero-storage on servers by default, and instant for judges.</td>
+      </tr>
+      <tr>
+        <td><strong>API Outage / No-Key Resilience</strong></td>
+        <td>Static cached sample result for demo outages only.</td>
+        <td><strong>Built a general rule-based fallback analyzer (<code>backend/fallback.py</code>) alongside the cached demo.</strong> Any arbitrary text works end-to-end even if Gemini quota is exhausted or no key is set, with clear UI mode labelling.</td>
+      </tr>
+      <tr>
+        <td><strong>Sensitive Data Protection</strong></td>
+        <td>Static warning box reminding users not to paste personal or secret data.</td>
+        <td><strong>Added active pattern detection</strong> on both client and server for emails, phone numbers, API keys, and passwords without storing or logging any input.</td>
+      </tr>
+      <tr>
+        <td><strong>Copy &amp; Export Ergonomics</strong></td>
+        <td>Copy buttons for Brief and Questions separately.</td>
+        <td><strong>Added “Copy Full Package” and selective question checkboxes</strong> so users can copy a ready-to-send client message or the entire brief + checklist + questions together.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>5. Three Major Improvements Planned for Round 3</h2>
+  <p>The following three functional additions will be built in Round 3 (each directly strengthens requirement accuracy and workflow completeness rather than cosmetic polish):</p>
+
+  <div class="improvement-box">
+    <h3>Improvement 1: Client Reply Ingestion &amp; Automatic Brief Diff / Reconciliation</h3>
+    <p>
+      After a developer sends BriefReady’s clarification questions and receives a client reply via email or chat, they will paste the reply into the existing session.
+      BriefReady will map the client’s answers to open <em>Unclear</em> and <em>Missing</em> items, propose promoting resolved items to <strong>Confirmed</strong> (quoting the reply as new verified source evidence), and highlight a clear version diff of what changed in the brief and checklist.
+    </p>
+  </div>
+
+  <div class="improvement-box">
+    <h3>Improvement 2: Contradiction Detection &amp; Domain-Specific Scope Checklists</h3>
+    <p>
+      Upgrade the analyzer to flag conflicting statements inside a request (for example, asking for a <em>“simple one-page brochure site”</em> alongside <em>“multi-vendor checkout and admin analytics”</em>) and introduce selectable project-type profiles (E-commerce, Clinic/Booking, SaaS Dashboard, Service/Agency).
+      Each profile enforces domain-specific Missing checks (such as shipping/refund rules, appointment cancellation policy, or user roles/exports) while preserving the strict no-invention rule.
+    </p>
+  </div>
+
+  <div class="improvement-box">
+    <h3>Improvement 3: Labelled Validation Benchmark &amp; Multilingual / Hinglish Request Support</h3>
+    <p>
+      Execute the Round 1 Section 8 validation plan by building an automated benchmark suite of 25+ labelled test requests (short, long, contradictory, off-topic, prompt-injection, and mixed regional/Hinglish chat messages) to measure extraction accuracy and verify a <strong>0% unsupported-Confirmed rate</strong>.
+      Extend the pipeline so regional or mixed-language requests preserve the original quote verbatim while producing clear English briefs and questions.
+    </p>
+  </div>
+
+  <div class="footer-note">
+    Team ByteForge — HackTheFuture Hackathon by BuildX • BriefReady helps you ask better questions; it does not write contracts, give legal advice, set prices, or promise timelines.
+  </div>
+</body>
+</html>
