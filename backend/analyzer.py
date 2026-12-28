@@ -23,14 +23,14 @@ class _LLMItem(BaseModel):
     status: RequirementStatus
     category: RequirementCategory
     source_phrase: Optional[str] = None
-    explanation: str = ""
-    vague_terms: List[str] = Field(default_factory=list)
+    explanation: str
+    vague_terms: List[str]
 
 
 class _LLMQuestion(BaseModel):
     priority: QuestionPriority
     question: str
-    rationale: str = ""
+    rationale: str
 
 
 class _LLMAnalysisPayload(BaseModel):
@@ -149,7 +149,15 @@ def analyze_request(
             last_error = exc
 
     items, questions, mode = analyze_with_fallback(request_text)
-    err_hint = type(last_error).__name__ if last_error else "Error"
+    if last_error is not None:
+        code = getattr(last_error, "code", None)
+        status = getattr(last_error, "status", None)
+        detail = f" {code}" if code else ""
+        if status:
+            detail += f" ({status})"
+        err_hint = f"{type(last_error).__name__}{detail}"
+    else:
+        err_hint = "Error"
     notice = (
         f"Gemini API unavailable ({err_hint}); showing {'cached demo' if mode == 'cached' else 'rule-based fallback'} analysis."
     )

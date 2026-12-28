@@ -346,9 +346,22 @@ select {
   align-items: start;
 }
 
+.workspace-grid > * {
+  min-width: 0;
+}
+
 @media (max-width: 1000px) {
   .workspace-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .main-container {
+    padding: 0.9rem 0.85rem 2rem;
+  }
+  .panel {
+    padding: 1rem;
   }
 }
 
@@ -574,6 +587,7 @@ select {
   border-radius: var(--radius-md);
   overflow: hidden;
   box-shadow: var(--shadow-sm);
+  max-width: 100%;
 }
 
 .source-window-bar {
@@ -607,6 +621,7 @@ select {
   line-height: 1.78;
   white-space: pre-wrap;
   word-break: break-word;
+  overflow-wrap: anywhere;
   color: var(--text-primary);
 }
 
